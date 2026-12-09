@@ -333,15 +333,14 @@ class DateTimeElement(StringElement):
         t = self._etree_node()
         node = ET.Element("{%s}%s" % (self._date_time_namespace, "DateTimeString"))
         if self._value:
+            # Years are formatted by hand: strftime("%Y") does not pad years
+            # before 1000 with zeros on all platforms.
             if self._format == "102":
-                node.text = self._value.strftime("%Y%m%d")
+                node.text = "{:04d}{:02d}{:02d}".format(
+                    self._value.year, self._value.month, self._value.day
+                )
             elif self._format == "616":
-                if sys.version_info < (3, 6):
-                    node.text = "{}{}".format(
-                        self._value.isocalendar()[0], self._value.isocalendar()[1]
-                    )
-                else:
-                    node.text = self._value.strftime("%G%V")
+                node.text = "{:04d}{:02d}".format(*self._value.isocalendar()[:2])
             node.attrib["format"] = self._format
             t.append(node)
         return t
@@ -384,7 +383,9 @@ class DirectDateTimeElement(StringElement):
     def to_etree(self):
         t = self._etree_node()
         if self._value:
-            t.text = self._value.strftime("%Y-%m-%dT%H:%M:%S")
+            t.text = "{:04d}-{}".format(
+                self._value.year, self._value.strftime("%m-%dT%H:%M:%S")
+            )
         return t
 
     def from_etree(self, root, strict=True):
