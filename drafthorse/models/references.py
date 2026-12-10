@@ -1,5 +1,5 @@
-from . import BASIC, COMFORT, NS_RAM, NS_QDT
-from .elements import Element
+from . import BASIC, COMFORT, EXTENDED, NS_RAM, NS_QDT
+from .elements import BaseElementMeta, Element
 from .fields import BinaryObjectField, DateTimeField, StringField, IDField
 
 
@@ -12,7 +12,20 @@ class ProcuringProjectType(Element):
         tag = "SpecifiedProcuringProject"
 
 
-class ReferencedDocument(Element):
+class ReferencedDocumentMeta(BaseElementMeta):
+    def __new__(mcls, name, bases, attrs):
+        cls = super().__new__(mcls, name, bases, attrs)
+        # In ReferencedDocumentType, FormattedIssueDateTime is the last element of the
+        # sequence. Fields added by subclasses (URIID, LineID, TypeCode, ...) must
+        # therefore be serialized before it, not after.
+        cls._fields = sorted(
+            cls._fields,
+            key=lambda f: getattr(f, "tag", None) == "FormattedIssueDateTime",
+        )
+        return cls
+
+
+class ReferencedDocument(Element, metaclass=ReferencedDocumentMeta):
     issuer_assigned_id = IDField(
         NS_RAM, "IssuerAssignedID", required=False, profile=BASIC
     )
@@ -57,6 +70,7 @@ class AdditionalReferencedDocument(ReferencedDocument):
 
 
 class InvoiceReferencedDocument(ReferencedDocument):
+    line_id = StringField(NS_RAM, "LineID", required=False, profile=EXTENDED)
     type_code = StringField(NS_RAM, "TypeCode", profile=COMFORT, required=False)
 
     class Meta:
@@ -65,6 +79,7 @@ class InvoiceReferencedDocument(ReferencedDocument):
 
 
 class InvoiceSpecifiedReferencedDocument(ReferencedDocument):
+    line_id = StringField(NS_RAM, "LineID", required=False, profile=EXTENDED)
     type_code = StringField(NS_RAM, "TypeCode", profile=COMFORT, required=False)
 
     class Meta:
