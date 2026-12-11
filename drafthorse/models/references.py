@@ -1,4 +1,4 @@
-from . import BASIC, COMFORT, NS_RAM, NS_QDT
+from . import BASIC, COMFORT, EXTENDED, NS_RAM, NS_QDT
 from .elements import Element
 from .fields import BinaryObjectField, DateTimeField, StringField, IDField
 
@@ -56,17 +56,29 @@ class AdditionalReferencedDocument(ReferencedDocument):
         tag = "AdditionalReferencedDocument"
 
 
-class InvoiceReferencedDocument(ReferencedDocument):
+class InvoiceReferencedDocument(Element):
+    # Not a ReferencedDocument subclass: the fields of a subclass are serialized
+    # after the ones of its parent, but TypeCode and LineID come before
+    # FormattedIssueDateTime in the schema.
+    issuer_assigned_id = IDField(
+        NS_RAM, "IssuerAssignedID", required=False, profile=BASIC
+    )
+    line_id = StringField(NS_RAM, "LineID", required=False, profile=EXTENDED)
     type_code = StringField(NS_RAM, "TypeCode", profile=COMFORT, required=False)
+    issue_date_time = DateTimeField(
+        NS_RAM,
+        "FormattedIssueDateTime",
+        required=True,
+        profile=BASIC,
+        date_time_namespace=NS_QDT,
+    )
 
     class Meta:
         namespace = NS_RAM
         tag = "InvoiceReferencedDocument"
 
 
-class InvoiceSpecifiedReferencedDocument(ReferencedDocument):
-    type_code = StringField(NS_RAM, "TypeCode", profile=COMFORT, required=False)
-
+class InvoiceSpecifiedReferencedDocument(InvoiceReferencedDocument):
     class Meta:
         namespace = NS_RAM
         tag = "InvoiceSpecifiedReferencedDocument"
