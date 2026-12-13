@@ -65,6 +65,9 @@ class TradeAgreement(Element):
         SellerTradeParty, required=True, _d="Detailinformationen zum Verkäufer"
     )
     buyer: BuyerTradeParty = Field(BuyerTradeParty, required=True)
+    seller_tax_representative_party: SellerTaxRepresentativeTradeParty = Field(
+        SellerTaxRepresentativeTradeParty, required=False
+    )
     end_user: EndUserTradeParty = Field(
         EndUserTradeParty, required=False, _d="Abweichender Endverbraucher"
     )
@@ -84,9 +87,6 @@ class TradeAgreement(Element):
         AdditionalReferencedDocument, required=False, profile=COMFORT
     )
     description = StringField(NS_RAM, "Description", required=False, profile=COMFORT)
-    seller_tax_representative_party: SellerTaxRepresentativeTradeParty = Field(
-        SellerTaxRepresentativeTradeParty, required=False
-    )
     procuring_project_type: ProcuringProjectType = Field(
         ProcuringProjectType, required=False
     )
