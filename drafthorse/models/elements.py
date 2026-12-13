@@ -104,7 +104,9 @@ class Element(metaclass=BaseElementMeta):
             element = getattr(self, field.name)
             field_index[element.get_tag()] = (field.name, element)
         for child in root:
-            if child.tag == ET.Comment:
+            if not isinstance(child.tag, str):
+                # Skip comments and processing instructions. Parsing uses lxml, whose
+                # comment tag never equals xml.etree's ET.Comment.
                 continue
             if child.tag in field_index:
                 name, _childel = field_index[child.tag]
