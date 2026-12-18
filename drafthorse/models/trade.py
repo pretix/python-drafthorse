@@ -219,7 +219,7 @@ class TradeSettlement(Element):
         profile=BASIC,
         _d="Detailinformation zu Belegsummen",
     )
-    invoice_referenced_document: InvoiceReferencedDocument = Field(
+    invoice_referenced_documents: Container = MultiField(
         InvoiceReferencedDocument, required=False, profile=BASIC
     )
     accounting_account: ReceivableAccountingAccount = Field(
@@ -231,6 +231,20 @@ class TradeSettlement(Element):
     advance_payment: Container = MultiField(
         AdvancePayment, required=False, profile=EXTENDED
     )
+
+    @property
+    def invoice_referenced_document(self) -> InvoiceReferencedDocument:
+        """Keep single-reference access pointing to the first invoice."""
+        references = self.invoice_referenced_documents
+        if not references.children:
+            references.add(InvoiceReferencedDocument())
+        return references.children[0]
+
+    @invoice_referenced_document.deleter
+    def invoice_referenced_document(self):
+        references = self.invoice_referenced_documents
+        if references.children:
+            del references.children[0]
 
     class Meta:
         namespace = NS_RAM
