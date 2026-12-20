@@ -87,10 +87,7 @@ def attach_xml(original_pdf, xml_data, level=None, metadata=None, lang=None):
     output._header = "%PDF-1.6\r\n%\xc7\xec\x8f\xa2".encode()
     output.append_pages_from_reader(reader)
 
-    original_pdf_id = reader.trailer.get("/ID")
-    if original_pdf_id:
-        output._ID = original_pdf_id
-        # else : generate some ?
+    _set_file_identifiers(output, reader.trailer.get("/ID"))
 
     # Extract metadata from XML
     pdf_metadata, profile = _extract_xml_info(xml_data, level, metadata)
@@ -106,6 +103,20 @@ def attach_xml(original_pdf, xml_data, level=None, metadata=None, lang=None):
     output.write(outbuffer)
     outbuffer.seek(0)
     return outbuffer.read()
+
+
+def _set_file_identifiers(writer, original_id):
+    """Carry over the trailer /ID of the original PDF (required by PDF/A, rule 6.1.3).
+
+    pypdf has no public setter for a given file identifier. The private attribute
+    was renamed from ``_ID`` to ``_file_identifiers`` in pypdf 7.2.0, so support both.
+    If the original PDF has no /ID, let pypdf generate one.
+    """
+    if original_id:
+        attr = "_file_identifiers" if hasattr(writer, "_file_identifiers") else "_ID"
+        setattr(writer, attr, original_id)
+    else:
+        writer.generate_file_identifiers()
 
 
 def _get_original_output_intents(original_pdf):
