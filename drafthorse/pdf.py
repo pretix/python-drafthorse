@@ -232,7 +232,7 @@ def _update_metadata_add_attachment(
     filespec_dict = DictionaryObject(
         {
             NameObject("/AFRelationship"): NameObject(
-                "/Data" if facturx_level in ("BASIC-WL", "MINIMUM") else "/Alternative"
+                "/Data" if facturx_level in ("BASIC WL", "MINIMUM") else "/Alternative"
             ),
             NameObject("/Desc"): create_string_object(
                 "Invoice metadata conforming to ZUGFeRD standard (https://www.ferd-net.de/)"
@@ -366,6 +366,8 @@ def _extract_xml_info(xml_data, level=None, metadata=None):
         profile = level
 
     profile = profile.upper()
+    if profile in ("BASICWL", "BASIC-WL"):
+        profile = "BASIC WL"
     logger.info("Factur-X profile detected from XML: %s", profile)
 
     return pdf_metadata, profile

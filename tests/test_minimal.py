@@ -1,4 +1,7 @@
 import pytest
+from io import BytesIO
+from pathlib import Path
+from pypdf import PdfReader
 
 from drafthorse.pdf import attach_xml
 
@@ -126,3 +129,17 @@ def test_unused_name_spaces_included(invoice_document):
     assert 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' in xml.decode()
     assert "xs:" not in xml.decode()
     assert "xsi:" not in xml.decode()
+
+
+@pytest.mark.parametrize("level", [None, "BASIC WL", "BASIC-WL"])
+def test_basic_wl_profile(empty_pdf16_bytes, level):
+    """
+    The XML identifies the profile as "basicwl", the PDF has to call it "BASIC WL"
+    and attach it as "/Data"
+    """
+    path = Path(__file__).parent / "samples" / "zugferd_2p3_BASIC-WL_Einfach.xml"
+    output_pdf = attach_xml(empty_pdf16_bytes, path.read_bytes(), level=level)
+
+    root = PdfReader(BytesIO(output_pdf)).trailer["/Root"]
+    assert b">BASIC WL</fx:ConformanceLevel>" in root["/Metadata"].get_data()
+    assert root["/AF"][0]["/AFRelationship"] == "/Data"
