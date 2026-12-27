@@ -155,6 +155,16 @@ class StringElement(Element):
         return self
 
 
+def _decimal_text(value):
+    # xs:decimal does not allow exponents. Use the float's shortest decimal
+    # representation to avoid introducing binary rounding artifacts.
+    if isinstance(value, float):
+        value = Decimal(str(value))
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return str(value)
+
+
 class DecimalElement(StringElement):
     def __init__(self, namespace, tag, value=None):
         super().__init__(namespace, tag)
@@ -162,7 +172,7 @@ class DecimalElement(StringElement):
 
     def to_etree(self):
         node = self._etree_node()
-        node.text = str(self._value) if self._value is not None else ""
+        node.text = _decimal_text(self._value) if self._value is not None else ""
         return node
 
     def __format__(self, fmt):
@@ -182,7 +192,7 @@ class QuantityElement(StringElement):
 
     def to_etree(self):
         node = self._etree_node()
-        node.text = str(self._amount)
+        node.text = _decimal_text(self._amount)
         node.attrib["unitCode"] = self._unit_code
         return node
 
@@ -204,7 +214,7 @@ class CurrencyElement(StringElement):
 
     def to_etree(self):
         node = self._etree_node()
-        node.text = str(self._amount)
+        node.text = _decimal_text(self._amount)
         if self._currency is not None:
             node.attrib["currencyID"] = self._currency
         elif "currencyID" in node.attrib:
